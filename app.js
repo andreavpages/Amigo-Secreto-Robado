@@ -54,6 +54,7 @@ const S = {
   overlayOpen: false,
   actionLock: false,
   leaving: false,
+  closedByMe: false,
   spinTimers: [],
   confettiRaf: 0,
 };
@@ -468,15 +469,22 @@ function handleRemoved(message) {
   const wasJoined = S.joined;
   detachRoom();
   S.leaving = false;
+  S.closedByMe = false;
   S.actionLock = false;
   $('topbar-room').hidden = true;
   showJoinView({ info: wasJoined ? message : '' });
 }
 
 function onRoomValue(snap) {
-  const room = normalizeRoom(snap.val());
+  const raw = snap.val();
+  const room = normalizeRoom(raw);
   if (!room.players[S.pid]) {
-    handleRemoved(S.leaving ? 'Saliste de la sala.' : 'Ya no estás en esta sala. Vuelve a entrar.');
+    let message;
+    if (S.closedByMe) message = 'Cerraste la sala. Todos salieron.';
+    else if (S.leaving) message = 'Saliste de la sala.';
+    else if (raw === null) message = 'La sala se cerró. Si quieres, crea una nueva entrando con tu nombre.';
+    else message = 'Ya no estás en esta sala. Vuelve a entrar.';
+    handleRemoved(message);
     return;
   }
   S.room = room;
@@ -496,7 +504,8 @@ async function sendAction(type, payload = {}) {
   const { runTransaction, ref, remove } = S.fb;
   let failure = null;
   let result = null;
-  if (type === 'leave') S.leaving = true;
+  const leaves = type === 'leave' || type === 'close';
+  if (leaves) S.leaving = true;
   try {
     const { committed } = await runTransaction(S.roomRef, (current) => {
       failure = null;
@@ -512,7 +521,7 @@ async function sendAction(type, payload = {}) {
     });
 
     if (!committed || failure || !result) {
-      if (type === 'leave') S.leaving = false;
+      if (leaves) S.leaving = false;
       toast(failure || 'No se pudo completar la jugada. Inténtalo de nuevo.', 'error');
       return;
     }
@@ -525,12 +534,20 @@ async function sendAction(type, payload = {}) {
       toast('Saliste de la sala.', 'info');
     }
 
+    if (type === 'close') {
+      // La partida terminó y el anfitrión cierra la sala: se borra para todos.
+      S.closedByMe = true;
+      try { await remove(S.roomRef); } catch {}
+      toast('Cerraste la sala. Todos salieron.', 'ok');
+    }
+
     if (type === 'kick' && payload.target) {
       try { await remove(ref(S.db, `salas/${S.sala}/players/${payload.target}/online`)); } catch {}
     }
   } catch (err) {
     console.error(err);
-    if (type === 'leave') S.leaving = false;
+    if (leaves) S.leaving = false;
+    S.closedByMe = false;
     toast(friendlyFirebaseError(err), 'error');
   } finally {
     // Pequeña espera para que llegue la actualización en vivo y no se dupliquen toques.
@@ -791,8 +808,9 @@ function renderTurnBanner(room, host, byId) {
     isHost
       ? h('div', { class: 'turn-actions' },
           h('button', { class: 'btn btn-primary', type: 'button', dataset: { act: 'reset' }, text: '🔁 Jugar otra vez' }),
+          h('button', { class: 'btn btn-ghost', type: 'button', dataset: { act: 'close' }, text: '🚪 Cerrar sala' }),
         )
-      : h('p', { class: 'hint', text: `Esperando a que ${playerName(room, host)} reinicie la partida…` }),
+      : h('p', { class: 'hint', text: `Esperando a que ${playerName(room, host)} reinicie la partida o cierre la sala…` }),
   );
 }
 
@@ -1332,6 +1350,12 @@ function bindStaticEvents() {
     else if (act === 'finalSwap') sendAction('finalSwap', { with: btn.dataset.with });
     else if (act === 'finalKeep') sendAction('finalKeep');
     else if (act === 'reset') sendAction('reset');
+    else if (act === 'close') {
+      const ok = window.confirm(
+        '¿Cerrar la sala para todos?\n\nSe borra la partida y cada quien tendrá que volver a entrar con el enlace o el código.',
+      );
+      if (ok) sendAction('close');
+    }
   });
 
   // Ruleta

@@ -107,7 +107,9 @@ export const firebaseConfig = {
 5. **Turnos:** en tu turno, toca un regalo **sin abrir** para abrirlo, o un regalo **abierto** para robarlo. Si te roban, te toca de inmediato (y no puedes recuperar ese mismo regalo en ese turno).
    - 📌 En esta versión la página **no sortea** qué regalo físico es cada número: solo administra dueños y robos. El regalo #3 es el que ustedes envolvieron y marcaron con el número 3.
 6. **Congelado 🔒:** cuando un regalo alcanza el máximo de robos, ya no se puede robar más.
-7. **Fin:** cuando todos tienen regalo termina la partida. Si activaron el intercambio final, quien salió 1º en la ruleta puede cambiar su regalo por el de otro o quedarse con el suyo. El anfitrión puede reiniciar la partida en la misma sala (conserva jugadores y reglas).
+7. **Fin:** cuando todos tienen regalo termina la partida. Si activaron el intercambio final, quien salió 1º en la ruleta puede cambiar su regalo por el de otro o quedarse con el suyo. Al terminar, el anfitrión ★ tiene dos opciones:
+   - **🔁 Jugar otra vez:** vuelve a la sala de espera con las mismas personas y reglas (ahí cada quien puede pulsar «Salir de la sala» o el anfitrión quitarlos con ✕).
+   - **🚪 Cerrar sala:** borra la sala para todos y expulsa a todos los jugadores; cada quien tendrá que volver a entrar con el enlace o el código. Úsalo cuando termines una partida y no quieras que nadie quede dentro de la sala. El mismo enlace/código se puede reutilizar después para una partida nueva y limpia.
 
 ### Reglas exactas implementadas
 
@@ -165,7 +167,8 @@ Para probar con varias personas en una sola computadora, abre una ventana normal
 | «PERMISSION_DENIED» | Reglas de Realtime Database no publicadas o modo de prueba vencido. | Publica las reglas del paso 1. |
 | «No se pudo cargar Firebase desde internet» | Sin conexión o bloqueador de scripts bloqueando `gstatic.com`. | Revisa internet / desactiva el bloqueador para el sitio. |
 | «La configuración de Firebase no es válida» | `firebase-config.js` incompleto o `databaseURL` incorrecta. | Copia de nuevo el objeto desde la consola de Firebase; la URL debe empezar con `https://`. |
-| «La partida ya comenzó…» | Alguien intenta entrar con un jugador nuevo cuando ya hay una partida en curso. | El anfitrión debe reiniciar la partida para que pueda entrar, o esa persona debe usar el mismo navegador con el que entró antes. |
+| «La partida ya comenzó…» | Alguien intenta entrar con un jugador nuevo cuando ya hay una partida en curso o cuando quedó una partida terminada sin cerrar. | El anfitrión debe pulsar **🔁 Jugar otra vez** (para que entren a la sala de espera) o **🚪 Cerrar sala** (al terminar) para dejar la sala limpia; o usar un código de sala nuevo (`?sala=OTRO`). |
+| Terminé una partida de prueba y quedaron todos en la sala | La sala sigue existiendo en la base de datos hasta que alguien la cierra o se van todos. | Al terminar, el anfitrión pulsa **🚪 Cerrar sala**: se borra para todos y cada quien queda fuera. |
 | «Ese nombre ya está en uso» | Otro jugador conectado tiene el mismo nombre. | Usa otro nombre (por ejemplo, añade una inicial). |
 | Se queda en «Reconectando…» | Sin internet o el proyecto de Firebase tiene el acceso restringido. | Revisa la conexión y las reglas. |
 

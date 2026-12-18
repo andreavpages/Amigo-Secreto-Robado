@@ -405,6 +405,13 @@ export function applyAction(inputRoom, pid, action, now = Date.now()) {
       return { ok: true, room };
     }
 
+    case 'close': {
+      // Cierra la sala para todos: la app borra la sala de la base de datos.
+      if (pid !== host) return fail('Solo el anfitrión ★ puede cerrar la sala.');
+      if (s.stage !== 'done') return fail('Solo se puede cerrar la sala cuando el juego terminó.');
+      return { ok: true, room, closed: true };
+    }
+
     case 'reset': {
       if (pid !== host) return fail('Solo el anfitrión ★ puede reiniciar la partida.');
       if (s.stage !== 'done') return fail('Solo se puede reiniciar cuando el juego terminó.');

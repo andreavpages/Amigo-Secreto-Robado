@@ -384,6 +384,27 @@ test('al reiniciar y volver a girar, la ruleta avanza de nonce y hace un orden n
   assert.deepEqual(Object.keys(room.state.gifts).sort(), ['1', '2', '3']);
 });
 
+test('cerrar sala: solo el anfitrión y solo cuando el juego terminó', () => {
+  let room = roomWith(['Ana', 'Beto', 'Carla']);
+  room = act(room, A, { type: 'start' });
+  const [p1, p2, p3] = room.state.order;
+
+  assert.match(fail(room, A, { type: 'close' }), /cuando el juego terminó/);
+  room = act(room, p1, { type: 'open', gift: '1' });
+  room = act(room, p2, { type: 'open', gift: '2' });
+  room = act(room, p3, { type: 'open', gift: '3' });
+  assert.equal(room.state.stage, 'done');
+
+  const host = hostOf(room);
+  const other = [A, B, C].find((id) => id !== host);
+  assert.match(fail(room, other, { type: 'close' }), /anfitrión/);
+
+  const res = applyAction(room, host, { type: 'close' });
+  assert.equal(res.ok, true, res.error);
+  assert.equal(res.closed, true);
+  assert.equal(res.room.state.stage, 'done', 'la sala se borra en la app, no se altera el estado');
+});
+
 // ---------------------------------------------------------------------------
 // Normalización de datos (lo que llega de Firebase)
 // ---------------------------------------------------------------------------
