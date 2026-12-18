@@ -1,0 +1,14 @@
+{
+  "name": "amigo-secreto-robado",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Juego en tiempo real de Amigo Secreto Robado (White Elephant) para GitHub Pages + Firebase Realtime Database.",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve . -l 8080",
+    "test": "node --test test/game.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

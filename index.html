@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a0d38" />
+  <meta name="description" content="Amigo Secreto Robado: el juego de intercambio de regalos con ruleta y robos, para jugar en vivo con tus amigos desde el celular." />
+  <title>Amigo Secreto Robado 🎁</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Amigo Secreto Robado">
+        <span class="brand-mark" aria-hidden="true">🎁</span>
+        <span class="brand-text">Amigo Secreto <em>Robado</em></span>
+      </div>
+      <div class="topbar-room" id="topbar-room" hidden>
+        <span class="chip chip-room" id="room-chip">Sala</span>
+        <span class="conn" id="conn-status" data-state="on"><i></i><span id="conn-text">En línea</span></span>
+        <button class="btn btn-ghost btn-sm" id="btn-share" type="button" aria-label="Copiar enlace de invitación">🔗 <span class="hide-xs">Compartir</span></button>
+      </div>
+    </header>
+
+    <!-- Cargando -->
+    <section id="view-loading" class="view view-loading">
+      <div class="loader" aria-hidden="true"></div>
+      <p>Preparando la fiesta…</p>
+    </section>
+
+    <!-- Configuración de Firebase (solo si firebase-config.js está vacío) -->
+    <section id="view-setup" class="view hidden">
+      <div class="panel setup-panel">
+        <p class="eyebrow">Un paso antes de empezar</p>
+        <h1 class="setup-title">Conecta la base de datos en la nube</h1>
+        <p class="muted">Este juego es una página estática (GitHub Pages) y guarda la sala en <strong>Firebase Realtime Database</strong>, que es gratis. Pega aquí la configuración de tu proyecto de Firebase:</p>
+        <ol class="setup-steps">
+          <li>Entra a <strong>console.firebase.google.com</strong> y crea un proyecto.</li>
+          <li>En <strong>Compilación → Realtime Database</strong>, crea la base de datos (modo de prueba).</li>
+          <li>En <strong>Descripción general → Agregar app → Web</strong>, copia el objeto <code>firebaseConfig</code>.</li>
+          <li>Pégalo abajo (o escríbelo con tu editor en <code>firebase-config.js</code> para que lo vean todos los invitados).</li>
+        </ol>
+        <label class="field" for="setup-config">
+          <span>Configuración de Firebase</span>
+          <textarea id="setup-config" class="input setup-input" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder='{ "apiKey": "...", "databaseURL": "https://...firebaseio.com", ... }'></textarea>
+        </label>
+        <p class="form-msg" id="setup-msg" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" id="setup-save" type="button">Guardar y continuar</button>
+        <p class="hint center">Se guarda solo en este navegador. Para que todos entren sin configurar nada, deja la configuración en <code>firebase-config.js</code> antes de publicar.</p>
+      </div>
+    </section>
+
+    <!-- Unirse -->
+    <main id="view-join" class="view hidden">
+      <div class="join-grid">
+        <section class="hero">
+          <p class="eyebrow">El clásico, pero con robos 😈</p>
+          <h1>Amigo Secreto <span class="grad">Robado</span></h1>
+          <p class="lede">Cada uno trae un regalo. La ruleta decide quién empieza y, cuando alguien abre algo bueno… ¡se lo pueden robar!</p>
+          <ol class="steps">
+            <li>
+              <span class="step-ico" aria-hidden="true">📱</span>
+              <div><b>Entren todos</b><span>Abre esta página en tu celular, escribe tu nombre y comparte el enlace con el grupo.</span></div>
+            </li>
+            <li>
+              <span class="step-ico" aria-hidden="true">🎡</span>
+              <div><b>Gira la ruleta</b><span>Define al azar el orden de los turnos. Todos lo ven en vivo.</span></div>
+            </li>
+            <li>
+              <span class="step-ico" aria-hidden="true">🎁</span>
+              <div><b>Abre o roba</b><span>En tu turno eliges un regalo sin abrir o le robas uno abierto a alguien.</span></div>
+            </li>
+            <li>
+              <span class="step-ico" aria-hidden="true">🔒</span>
+              <div><b>Cuidado con el límite</b><span>Cada regalo se puede robar 1, 2 o 3 veces (lo decide el anfitrión); después queda congelado.</span></div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="panel join-panel">
+          <h2>Unirse a la sala</h2>
+          <form id="join-form" novalidate>
+            <label class="field" for="join-name">
+              <span>Tu nombre</span>
+              <input id="join-name" class="input input-lg" name="name" type="text" maxlength="20" placeholder="Ej: Ana" autocomplete="off" autocapitalize="words" enterkeyhint="next" required />
+            </label>
+            <label class="field" for="join-room">
+              <span>Código de sala</span>
+              <input id="join-room" class="input input-code" name="room" type="text" maxlength="12" placeholder="AMIGOS" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" />
+            </label>
+            <button class="btn btn-primary btn-lg btn-block" id="join-submit" type="submit">
+              <span id="join-submit-text">Entrar a la sala</span> <span aria-hidden="true">→</span>
+            </button>
+            <p class="form-msg" id="join-msg" role="alert"></p>
+          </form>
+          <p class="hint">¿Te pasaron un enlace? Ábrelo y entrarás directo a su sala. El código también sirve para entrar a mano.</p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Sala de espera -->
+    <main id="view-lobby" class="view hidden">
+      <div class="lobby-grid">
+        <section class="panel players-panel">
+          <div class="panel-head">
+            <h2>Jugadores</h2>
+            <span class="pill" id="lobby-count">0</span>
+          </div>
+          <ul id="lobby-players" class="players"></ul>
+          <div class="lobby-share">
+            <p class="hint">Comparte este enlace para que entren desde sus celulares:</p>
+            <div class="share-row">
+              <input id="share-url" class="input input-sm" type="text" readonly aria-label="Enlace para invitar" />
+              <button id="share-copy" class="btn btn-sm" type="button">Copiar</button>
+            </div>
+          </div>
+          <div class="lobby-foot">
+            <button id="btn-leave" class="link-btn" type="button">Salir de la sala</button>
+          </div>
+        </section>
+
+        <div class="lobby-side">
+          <section class="panel">
+            <h2>Reglas de la partida</h2>
+            <div class="config-row">
+              <div class="config-text">
+                <span class="config-label">Máximo de robos por regalo</span>
+                <span class="config-desc" id="cfg-steals-desc"></span>
+              </div>
+              <div class="segmented" id="cfg-steals" role="group" aria-label="Máximo de robos por regalo">
+                <button type="button" data-steals="1" aria-pressed="false">1</button>
+                <button type="button" data-steals="2" aria-pressed="false">2</button>
+                <button type="button" data-steals="3" aria-pressed="false">3</button>
+              </div>
+            </div>
+            <div class="config-row">
+              <div class="config-text">
+                <span class="config-label">Intercambio final del primero</span>
+                <span class="config-desc">Quien salga 1º en la ruleta podrá cambiar su regalo con quien quiera al terminar.</span>
+              </div>
+              <label class="switch" aria-label="Activar intercambio final del primero">
+                <input type="checkbox" id="cfg-final" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="hint" id="cfg-owner-note"></p>
+          </section>
+
+          <section class="panel start-panel">
+            <div class="gift-preview" id="gift-preview"></div>
+            <button id="btn-print" class="btn btn-ghost btn-block" type="button">🖨️ Imprimir etiquetas 1–N para la mesa</button>
+            <button id="btn-start" class="btn btn-primary btn-xl btn-block" type="button">🎡 Girar la ruleta y empezar</button>
+            <p class="hint center" id="start-note"></p>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Juego -->
+    <main id="view-game" class="view hidden">
+      <div id="turn-banner" class="turn-banner"></div>
+      <div class="board-grid">
+        <section class="gifts-col">
+          <div class="section-head">
+            <h2>Regalos</h2>
+            <span class="hint" id="gifts-hint"></span>
+          </div>
+          <div id="gifts" class="gifts"></div>
+        </section>
+        <aside class="side-col">
+          <section class="panel my-card" id="my-card"></section>
+          <section class="panel final-card hidden" id="final-card"></section>
+          <section class="panel order-card">
+            <h3>Orden de la ruleta</h3>
+            <ol id="order-list" class="order-list"></ol>
+          </section>
+          <section class="panel log-card">
+            <h3>Historial</h3>
+            <ul id="log-list" class="log"></ul>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="foot">Hecho para jugar desde el celular · Sala en vivo con Firebase</footer>
+  </div>
+
+  <!-- Ruleta -->
+  <div id="spin-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="spin-title">
+    <div class="spin-box">
+      <p class="eyebrow">Orden de turnos</p>
+      <h2 id="spin-title" class="spin-title">La ruleta está girando…</h2>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer" aria-hidden="true"></div>
+        <div id="wheel" class="wheel" aria-hidden="true"></div>
+        <div class="wheel-hub" aria-hidden="true">🎁</div>
+      </div>
+      <div id="spin-result" class="spin-result hidden">
+        <ol id="spin-order" class="spin-order"></ol>
+        <button id="spin-continue" class="btn btn-primary btn-lg btn-block" type="button">Ver la mesa →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <!-- Hoja de etiquetas numeradas para los regalos físicos (solo se ve al imprimir) -->
+  <section id="print-sheet" class="print-sheet" aria-hidden="true"></section>
+
+  <noscript>
+    <p class="noscript">Necesitas activar JavaScript en tu navegador para jugar.</p>
+  </noscript>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
